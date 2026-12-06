@@ -77,7 +77,7 @@
   }
 
   // ==========================================
-  // 3. LOCAL AUTHENTICATION SYSTEM
+  // 3. LOCAL AUTHENTICATION SYSTEM (Fixed)
   // ==========================================
   function showAuth() {
     document.getElementById("authScreen").style.display = "flex";
@@ -94,20 +94,12 @@
     renderAll();
   }
 
-  function hashPassword(str) {
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      hash = ((hash << 5) - hash) + str.charCodeAt(i);
-      hash |= 0; 
-    }
-    return hash.toString();
-  }
-
   function getUsers() {
     try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } 
     catch { return {}; }
   }
 
+  // Toggle Forms
   document.getElementById("goToSignup").addEventListener("click", (e) => {
     e.preventDefault();
     document.getElementById("loginView").style.display = "none";
@@ -122,6 +114,7 @@
     document.getElementById("authError").textContent = "";
   });
 
+  // SIGN UP
   document.getElementById("signupForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = document.getElementById("signupEmail").value.toLowerCase().trim();
@@ -129,36 +122,51 @@
     const users = getUsers();
 
     if (users[email]) {
-      document.getElementById("authError").textContent = "Email already in use.";
+      document.getElementById("authError").textContent = "Email already in use. Please log in.";
       return;
     }
 
-    users[email] = { password: hashPassword(pass), data: defaultData() };
+    // Save user with plain text password (since this is local only)
+    users[email] = { password: pass, data: defaultData() };
     localStorage.setItem(USERS_KEY, JSON.stringify(users));
     
+    // Auto-login
     localStorage.setItem(SESSION_KEY, email);
     currentUserEmail = email;
     data = users[email].data;
     showApp();
   });
 
+  // LOGIN
   document.getElementById("loginForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const email = document.getElementById("loginEmail").value.toLowerCase().trim();
     const pass = document.getElementById("loginPassword").value;
     const users = getUsers();
 
-    if (!users[email] || users[email].password !== hashPassword(pass)) {
-      document.getElementById("authError").textContent = "Incorrect email or password.";
+    // Clear error
+    document.getElementById("authError").textContent = "";
+
+    // Check if user exists
+    if (!users[email]) {
+      document.getElementById("authError").textContent = "No account found with this email. Please create one.";
       return;
     }
 
+    // Check password
+    if (users[email].password !== pass) {
+      document.getElementById("authError").textContent = "Incorrect password. Please try again.";
+      return;
+    }
+
+    // Success
     localStorage.setItem(SESSION_KEY, email);
     currentUserEmail = email;
     data = users[email].data;
     showApp();
   });
 
+  // LOGOUT
   document.getElementById("logoutBtn").addEventListener("click", () => {
     localStorage.removeItem(SESSION_KEY);
     currentUserEmail = null;
@@ -357,24 +365,22 @@
   document.querySelectorAll(".nav-link").forEach(b => b.addEventListener("click", () => goTo(b.dataset.page)));
   document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.goto)));
 
-  // --- NEW: Quick Change Daily Target from Dashboard ---
+  // Quick Change Daily Target
   document.getElementById("targetAmount").addEventListener("click", () => {
     const current = data.dailyTarget;
     const newTarget = prompt("Enter your new Daily Target (USD):", current);
-    
     if (newTarget !== null) {
       const parsed = Number(newTarget);
       if (parsed > 0) {
         data.dailyTarget = parsed;
         saveData();
-        syncSettings(); // Keep the Settings page in sync
+        syncSettings();
         showToast("Daily target updated.");
       } else {
-        showToast("Please enter a valid number greater than 0.");
+        showToast("Please enter a valid number.");
       }
     }
   });
-  // -----------------------------------------------------
 
   document.getElementById("addTradeTop").addEventListener("click", () => {
     goTo("trades");
@@ -510,6 +516,7 @@
     weekday: "long", month: "long", day: "numeric"
   }).toUpperCase();
 
+  // Check if user is already logged in
   const savedSession = localStorage.getItem(SESSION_KEY);
   if (savedSession) {
     const users = getUsers();
