@@ -16,7 +16,7 @@
   let data = loadData();
 
   // ==========================================
-  // 2. DATE UTILITIES (Fixed Timezone Bug)
+  // 2. DATE UTILITIES (Local Timezone)
   // ==========================================
   const todayISO = () => {
     const d = new Date();
@@ -275,7 +275,6 @@
     } else {
       const max = Math.max(1, ...entries.map(([, d]) => Math.abs(d.net)));
       chart.innerHTML = entries.map(([date, d]) => {
-        // Fixed: Using percentages (100%) instead of fixed 145px
         const h = Math.max(2, (Math.abs(d.net) / max) * 100);
         return `
           <div class="bar-column" title="${dateLabel(date)}: ${money(d.net)}">
@@ -316,7 +315,11 @@
 
     const titles = { dashboard: "Dashboard", trades: "Trade journal", history: "Monthly history", settings: "Settings" };
     document.getElementById("pageTitle").textContent = titles[page] || "Dashboard";
+    
+    // Close mobile menu if open
     document.getElementById("sidebar").classList.remove("open");
+    const overlay = document.getElementById("sidebarOverlay");
+    if (overlay) overlay.classList.remove("active");
 
     if (page === "history") renderHistory();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -336,7 +339,18 @@
   document.getElementById("addTradeBtn").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.add("open"));
   document.getElementById("closeForm").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.remove("open"));
   document.getElementById("cancelTrade").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.remove("open"));
-  document.getElementById("menuBtn").addEventListener("click", () => document.getElementById("sidebar").classList.toggle("open"));
+
+  // Mobile Menu & Overlay
+  const sidebar = document.getElementById("sidebar");
+  const overlay = document.getElementById("sidebarOverlay");
+
+  function toggleMenu() {
+    sidebar.classList.toggle("open");
+    if (overlay) overlay.classList.toggle("active");
+  }
+
+  document.getElementById("menuBtn").addEventListener("click", toggleMenu);
+  if (overlay) overlay.addEventListener("click", toggleMenu);
 
   // ==========================================
   // 7. FORM SUBMISSIONS & DATA MUTATIONS
