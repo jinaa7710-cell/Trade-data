@@ -9,38 +9,20 @@
 </head>
 <body>
 
-  <!-- AUTH SCREEN -->
+  <!-- PASSWORD SCREEN -->
   <div class="auth-screen" id="authScreen">
     <div class="auth-card">
       <div class="brand" style="justify-content: center; padding-bottom: 20px;">
         <span class="brand-mark">T</span> TradeTracker
       </div>
       
-      <div id="loginView">
-        <h2>Welcome Back</h2>
-        <p>Sign in to access your trading data.</p>
-        <form id="loginForm">
-          <label>Email <input type="email" id="loginEmail" required></label>
-          <label>Password <input type="password" id="loginPassword" required></label>
-          <button type="submit" class="primary-btn full-btn">Sign In</button>
-        </form>
-        <p style="margin-top: 15px; text-align: center; font-size: 12px;">
-          Don't have an account? <a href="#" id="goToSignup" style="color: var(--accent);">Create one</a>
-        </p>
-      </div>
+      <h2 id="authTitle">Enter Password</h2>
+      <p id="authHint">Enter your password to unlock your journal.</p>
 
-      <div id="signupView" style="display: none;">
-        <h2>Create Account</h2>
-        <p>Start tracking your trading performance.</p>
-        <form id="signupForm">
-          <label>Email <input type="email" id="signupEmail" required></label>
-          <label>Password <input type="password" id="signupPassword" minlength="6" required></label>
-          <button type="submit" class="primary-btn full-btn">Sign Up</button>
-        </form>
-        <p style="margin-top: 15px; text-align: center; font-size: 12px;">
-          Already have an account? <a href="#" id="goToLogin" style="color: var(--accent);">Sign in</a>
-        </p>
-      </div>
+      <form id="authForm">
+        <label>Password <input type="password" id="authPassword" minlength="4" required></label>
+        <button type="submit" class="primary-btn full-btn" id="authSubmitBtn">Unlock</button>
+      </form>
 
       <p class="form-error" id="authError" style="text-align: center; margin-top: 15px;"></p>
     </div>
@@ -64,7 +46,7 @@
       </nav>
       
       <div style="margin-top: auto; padding: 15px 10px; border-top: 1px solid var(--line);">
-        <button id="logoutBtn" class="secondary-btn" style="width: 100%;">Sign Out</button>
+        <button id="logoutBtn" class="secondary-btn" style="width: 100%;">Lock</button>
       </div>
     </aside>
 
@@ -246,7 +228,7 @@
 
           <article class="panel">
             <h3>Backup & reset</h3>
-            <p>Your records are saved securely in this browser.</p>
+            <p>Your records are saved securely in the cloud.</p>
             <div class="data-actions">
               <button class="secondary-btn" id="exportBtn">↓ Export backup</button>
               <label class="secondary-btn import-label">
@@ -263,7 +245,30 @@
     </main>
   </div>
 
-  <div class="toast" id="toast"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getFirestore, doc, onSnapshot, setDoc } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAXLU64BJnsS-L58icirLUKnYWjUMAHKI0",
+      authDomain: "trade-tracker-38222.firebaseapp.com",
+      projectId: "trade-tracker-38222",
+      storageBucket: "trade-tracker-38222.firebasestorage.app",
+      messagingSenderId: "544748076175",
+      appId: "1:544748076175:web:b67120b3b6f2b8ad3444fa",
+      measurementId: "G-KBM8NMC35L"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+
+    // Expose to window for script.js to use
+    window.fb = { db, doc, onSnapshot, setDoc };
+  </script>
+
   <script src="script.js"></script>
 </body>
 </html>
