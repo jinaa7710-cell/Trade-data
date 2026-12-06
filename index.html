@@ -2,151 +2,328 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#101010">
   <title>TradeTracker</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-  <!-- MAIN APP -->
-  <div id="appScreen">
-    <header class="topbar">
-      <h2>TradeTracker</h2>
-      <div class="account-area">
-        <button id="logoutBtn" class="logout" onclick="if(confirm('Clear all data?')){localStorage.clear(); location.reload();}">Clear Data</button>
-      </div>
-    </header>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#">
+        <span class="brand-mark">T</span>
+        TradeTracker
+      </a>
 
-    <nav class="navigation">
-      <button data-page="dashboard" class="active">Dashboard</button>
-      <button data-page="trades">Trade Journal</button>
-      <button data-page="history">Monthly History</button>
-      <button data-page="settings">Settings</button>
-    </nav>
+      <nav class="nav">
+        <button class="nav-link active" data-page="dashboard">
+          <span>▦</span> Dashboard
+        </button>
+        <button class="nav-link" data-page="trades">
+          <span>↗</span> Trade journal
+        </button>
+        <button class="nav-link" data-page="history">
+          <span>▤</span> Monthly history
+        </button>
+        <button class="nav-link" data-page="settings">
+          <span>⚙</span> Settings
+        </button>
+      </nav>
+    </aside>
 
-    <main>
-      <section id="page-dashboard" class="page active">
-        <h1>Trading Dashboard</h1>
-        <p id="todayLabel"></p>
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-btn icon-btn" id="menuBtn">☰</button>
+        <div class="title-area">
+          <p class="eyebrow" id="todayLabel">SUNDAY 6 DECEMBER</p>
+          <h1 id="pageTitle">Dashboard</h1>
+        </div>
+        <div class="top-actions">
+          <button class="icon-btn" id="modeToggle">☼</button>
+        </div>
+      </header>
 
-        <div class="stats">
-          <article class="stat">
-            <span>Account Balance</span>
-            <h2 id="balanceValue">$0.00</h2>
+      <!-- DASHBOARD PAGE -->
+      <section class="page active" id="page-dashboard">
+        <div class="welcome-row">
+          <div>
+            <h2>Stay focused. Trade with a plan.</h2>
+            <p>Track your daily target and trading performance.</p>
+          </div>
+          <button class="primary-btn" id="addTradeTop">＋ Add trade</button>
+        </div>
+
+        <div class="stats-grid">
+          <article class="stat-card">
+            <div class="stat-top">Account balance</div>
+            <strong id="balanceValue">$0.00</strong>
           </article>
-          <article class="stat">
-            <span>Today's Profit</span>
-            <h2 id="profitValue">$0.00</h2>
+          <article class="stat-card">
+            <div class="stat-top">Today's profit</div>
+            <strong class="positive" id="profitValue">$0.00</strong>
           </article>
-          <article class="stat">
-            <span>Today's Loss</span>
-            <h2 id="lossValue">$0.00</h2>
+          <article class="stat-card">
+            <div class="stat-top">Today's loss</div>
+            <strong class="negative" id="lossValue">$0.00</strong>
           </article>
-          <article class="stat">
-            <span>Today's Net</span>
-            <h2 id="netValue">$0.00</h2>
+          <article class="stat-card">
+            <div class="stat-top">Today's net</div>
+            <strong id="netValue">$0.00</strong>
           </article>
-          <article class="stat">
-            <span>Bonus Profit</span>
-            <h2 id="bonusValue">$0.00</h2>
+        </div>
+
+        <div class="content-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <h3>Daily target</h3>
+              <span class="status-pill" id="targetStatus">Not reached</span>
+            </div>
+
+            <div class="target-numbers">
+              <strong id="targetProgress">$0.00</strong>
+              <span>of <b id="targetAmount">$15.00</b></span>
+            </div>
+
+            <div class="progress-track">
+              <div class="progress-fill" id="targetBar"></div>
+            </div>
+
+            <div class="target-foot">
+              <span id="targetPercent">0% completed</span>
+              <span id="remainingTarget">$15.00 remaining</span>
+            </div>
+
+            <div class="target-message" id="targetMessage">
+              Keep to your plan. Your target progress will appear here.
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <h3>Bonus profit</h3>
+              <span>✦</span>
+            </div>
+            <strong class="bonus-value" id="bonusValue">$0.00</strong>
+            <p class="extra-panel">Extra net profit after reaching your daily target.</p>
+          </article>
+        </div>
+
+        <div class="bottom-grid">
+          <article class="panel">
+            <div class="panel-heading">
+              <h3>Today's trades</h3>
+              <button class="text-btn" data-goto="trades">View journal →</button>
+            </div>
+            <div id="recentTrades" class="empty-state">
+              No trades recorded today.
+            </div>
+          </article>
+
+          <article class="panel">
+            <div class="panel-heading">
+              <h3>This month's result</h3>
+              <span class="month-tag" id="monthTag"></span>
+            </div>
+            <strong class="month-total" id="monthNet">$0.00</strong>
+            <div class="mini-stats">
+              <div>Winning days <b id="winningDays">0</b></div>
+              <div>Losing days <b id="losingDays">0</b></div>
+              <div>Trades <b id="monthTrades">0</b></div>
+            </div>
+            <button class="secondary-btn full-btn" data-goto="history">Monthly history</button>
+          </article>
+        </div>
+      </section>
+
+      <!-- TRADE JOURNAL PAGE -->
+      <section class="page" id="page-trades">
+        <div class="section-intro">
+          <div>
+            <h2>Trade journal</h2>
+            <p>Record your completed trades.</p>
+          </div>
+          <button class="primary-btn" id="addTradeBtn">＋ Add trade</button>
+        </div>
+
+        <article class="panel form-panel" id="tradeFormPanel">
+          <div class="panel-heading">
+            <h3>Add a completed trade</h3>
+            <button class="close-form icon-btn" id="closeForm">×</button>
+          </div>
+
+          <form id="tradeForm" class="trade-form">
+            <label>Trade date <input type="date" id="tradeDate" required></label>
+            <label>Instrument <input type="text" id="instrument" placeholder="XAUUSD" required></label>
+            <label>Result 
+              <select id="tradeResult">
+                <option value="profit">Profit</option>
+                <option value="loss">Loss</option>
+              </select>
+            </label>
+            <label>Amount (USD) <input type="number" id="tradeAmount" min="0.01" step="0.01" required></label>
+            <label>Lot size <input type="number" id="lotSize" min="0" step="0.01" placeholder="0.01"></label>
+            <label>Notes <input type="text" id="tradeNotes" placeholder="Optional"></label>
+
+            <div class="form-actions">
+              <button type="button" class="secondary-btn" id="cancelTrade">Cancel</button>
+              <button type="submit" class="primary-btn">Save trade</button>
+            </div>
+            <p class="form-error" id="formError"></p>
+          </form>
+        </article>
+
+        <article class="panel">
+          <div class="panel-heading">
+            <h3>Trading activity</h3>
+            <span class="record-count" id="tradeCount">0 trades</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Date</th><th>Instrument</th><th>Result</th>
+                  <th>Amount</th><th>Lot</th><th>Notes</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="tradeTable"></tbody>
+            </table>
+          </div>
+          <div class="empty-state" id="tradeEmpty">Your trade journal is empty.</div>
+        </article>
+      </section>
+
+      <!-- MONTHLY HISTORY PAGE -->
+      <section class="page" id="page-history">
+        <div class="section-intro">
+          <div>
+            <h2>Monthly history</h2>
+            <p>Review your trading performance.</p>
+          </div>
+          <label class="month-picker-label">
+            Choose month
+            <input type="month" id="historyMonth">
+          </label>
+        </div>
+
+        <div class="stats-grid history-stats">
+          <article class="stat-card">
+            <span class="stat-label">Net profit / loss</span>
+            <strong id="historyNet">$0.00</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Gross profit</span>
+            <strong class="positive" id="historyProfit">$0.00</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Gross loss</span>
+            <strong class="negative" id="historyLoss">$0.00</strong>
+          </article>
+          <article class="stat-card">
+            <span class="stat-label">Trades</span>
+            <strong id="historyCount">0</strong>
           </article>
         </div>
 
         <article class="panel">
-          <h2>Daily Target</h2>
-          <div class="progress-track">
-            <div id="targetBar"></div>
+          <div class="panel-heading">
+            <h3>Daily net results</h3>
+            <span id="historyMonthName"></span>
           </div>
-          <p id="targetPercent">0% completed</p>
-          <p id="remainingTarget"></p>
-          <h3 id="targetStatus">Not reached</h3>
-          <p id="targetMessage"></p>
+          <div class="chart" id="historyChart"></div>
         </article>
 
         <article class="panel">
-          <h2>Today's Trades</h2>
-          <div id="recentTrades">No trades recorded.</div>
-          <button data-page="trades">Open Trade Journal</button>
-        </article>
-
-        <article class="panel">
-          <h2>This Month</h2>
-          <h2 id="monthNet">$0.00</h2>
-          <p>Winning days: <span id="winningDays">0</span></p>
-          <p>Losing days: <span id="losingDays">0</span></p>
-          <p>Total trades: <span id="monthTrades">0</span></p>
-        </article>
-      </section>
-
-      <section id="page-trades" class="page">
-        <h1>Trade Journal</h1>
-        <form id="tradeForm" class="panel">
-          <h2>Add Trade</h2>
-          <input id="tradeDate" type="date" required>
-          <input id="instrument" placeholder="Instrument (e.g. XAUUSD)" required>
-          <select id="tradeResult">
-            <option value="profit">Profit</option>
-            <option value="loss">Loss</option>
-          </select>
-          <input id="tradeAmount" type="number" min="0.01" step="0.01" placeholder="Amount in USD" required>
-          <input id="lotSize" placeholder="Lot size (optional)">
-          <textarea id="tradeNotes" placeholder="Trade notes"></textarea>
-          <button type="submit">Save Trade</button>
-          <p id="formError" style="color: #ef4444;"></p>
-        </form>
-
-        <article class="panel">
-          <h2>All Trades</h2>
-          <div id="tradeTable"></div>
-        </article>
-      </section>
-
-      <section id="page-history" class="page">
-        <h1>Monthly History</h1>
-        <input id="historyMonth" type="month">
-        <article class="panel">
-          <h2>Monthly Performance</h2>
-          <h2 id="historyNet">$0.00</h2>
-          <p>Profit: <span id="historyProfit">$0.00</span></p>
-          <p>Loss: <span id="historyLoss">$0.00</span></p>
-          <p>Trades: <span id="historyCount">0</span></p>
-          <div id="historyChart"></div>
-          <div id="dailyTable"></div>
-        </article>
-      </section>
-
-      <section id="page-settings" class="page">
-        <h1>Settings</h1>
-
-        <article class="panel">
-          <h2>Trading Plan</h2>
-          <label>Daily Target (USD)</label>
-          <input id="dailyTargetInput" type="number" min="0.01" step="0.01">
-          <label>Starting Balance (USD)</label>
-          <input id="startingBalanceInput" type="number" min="0" step="0.01">
-          <label>Maximum Daily Loss (USD)</label>
-          <input id="maxLossInput" type="number" min="0" step="0.01">
-          <button id="saveSettings">Save Settings</button>
-        </article>
-
-        <article class="panel">
-          <h2>Choose Theme</h2>
-          <div class="themes">
-            <button data-theme="gold">Luxury Gold</button>
-            <button data-theme="white">Clean White</button>
-            <button data-theme="neon">Neon Cyber</button>
-            <button data-theme="emerald">Emerald Pro</button>
+          <h3>Daily breakdown</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Date</th><th>Profit</th><th>Loss</th><th>Net result</th><th>Trades</th></tr>
+              </thead>
+              <tbody id="dailyTable"></tbody>
+            </table>
           </div>
-
-          <h2>Display Mode</h2>
-          <button data-mode="dark">Night Mode</button>
-          <button data-mode="light">Light Mode</button>
+          <div class="empty-state" id="dailyEmpty">No daily results.</div>
         </article>
       </section>
+
+      <!-- SETTINGS PAGE -->
+      <section class="page" id="page-settings">
+        <div class="section-intro">
+          <div>
+            <h2>Settings</h2>
+            <p>Personalise your trading tracker.</p>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <article class="panel">
+            <h3>Choose your theme</h3>
+            <div class="theme-options">
+              <button class="theme-option" data-theme="gold">
+                <span class="swatch gold"></span>
+                <b>Luxury Gold</b>
+                <small>Black · Gold</small>
+              </button>
+              <button class="theme-option" data-theme="blue">
+                <span class="swatch blue"></span>
+                <b>Clean White</b>
+                <small>White · Blue</small>
+              </button>
+              <button class="theme-option" data-theme="cyber">
+                <span class="swatch cyber"></span>
+                <b>Neon Cyber</b>
+                <small>Dark · Purple</small>
+              </button>
+              <button class="theme-option" data-theme="emerald">
+                <span class="swatch emerald"></span>
+                <b>Emerald Pro</b>
+                <small>Green · Silver</small>
+              </button>
+            </div>
+
+            <div class="setting-row">
+              <b>Display mode</b>
+              <div class="segmented">
+                <button data-mode="dark">☾ Night</button>
+                <button data-mode="light">☼ Light</button>
+              </div>
+            </div>
+          </article>
+
+          <article class="panel">
+            <h3>Daily trading limits</h3>
+            <form id="settingsForm" class="settings-form">
+              <label>Daily profit target (USD) <input type="number" id="dailyTargetInput" min="0.01" step="0.01" required></label>
+              <label>Starting balance (USD) <input type="number" id="startingBalanceInput" min="0" step="0.01" required></label>
+              <label>Maximum daily loss reminder (USD) <input type="number" id="maxLossInput" min="0" step="0.01"></label>
+              <button class="primary-btn" type="submit">Save trading plan</button>
+            </form>
+          </article>
+
+          <article class="panel">
+            <h3>Backup & reset</h3>
+            <p>Your records are saved securely in this browser.</p>
+            <div class="data-actions">
+              <button class="secondary-btn" id="exportBtn">↓ Export backup</button>
+              <label class="secondary-btn import-label">
+                ↑ Import backup
+                <input type="file" id="importFile" accept="application/json" hidden>
+              </label>
+            </div>
+            <button class="danger-btn" id="resetBtn">Reset all app data</button>
+          </article>
+        </div>
+      </section>
+
+      <footer class="footer">
+        TradeTracker · Personal trading journal · Not connected to your broker
+      </footer>
     </main>
   </div>
 
+  <div class="toast" id="toast"></div>
   <script src="script.js"></script>
 </body>
 </html>
