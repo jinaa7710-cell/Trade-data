@@ -1,4 +1,3 @@
-
 * {
   box-sizing: border-box;
 }
@@ -44,6 +43,7 @@ button {
   border-radius: 9px;
   cursor: pointer;
   font-weight: bold;
+  transition: opacity 0.2s;
 }
 
 button:hover {
@@ -58,63 +58,6 @@ input, select, textarea {
   border-radius: 8px;
   background: var(--bg);
   color: var(--text);
-}
-
-.auth-screen {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 20px;
-}
-
-.auth-card {
-  width: 100%;
-  max-width: 420px;
-  background: var(--surface);
-  padding: 30px;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  text-align: center;
-}
-
-.auth-card h1 {
-  color: var(--accent);
-}
-
-.subtitle {
-  color: var(--muted);
-}
-
-.auth-tabs {
-  display: flex;
-  gap: 10px;
-  margin: 25px 0;
-}
-
-.auth-tabs button {
-  flex: 1;
-}
-
-.auth-tabs button:not(.active) {
-  background: var(--bg);
-  color: var(--text);
-  border: 1px solid var(--border);
-}
-
-.auth-card form button[type="submit"] {
-  width: 100%;
-  margin-top: 12px;
-}
-
-.text-button {
-  background: transparent;
-  color: var(--accent);
-  margin-top: 10px;
-}
-
-#authMessage {
-  color: var(--accent);
-  overflow-wrap: anywhere;
 }
 
 [hidden] {
@@ -134,6 +77,7 @@ input, select, textarea {
 
 .topbar h2 {
   color: var(--accent);
+  margin: 0;
 }
 
 .account-area {
@@ -156,6 +100,12 @@ input, select, textarea {
   background: transparent;
   color: var(--text);
   border: 1px solid var(--border);
+}
+
+.navigation button.active {
+  background: var(--accent);
+  color: #111;
+  border-color: var(--accent);
 }
 
 main {
@@ -228,6 +178,7 @@ main {
   background: #c43c3c;
   color: white;
   padding: 7px 10px;
+  font-size: 0.8rem;
 }
 
 .themes {
@@ -282,6 +233,7 @@ td, th {
 
 @media (max-width: 600px) {
   main { padding: 15px; }
+  .navigation { flex-wrap: wrap; }
   .navigation button { flex: 1 1 40%; }
   .topbar { align-items: flex-start; }
   .themes { grid-template-columns: 1fr; }
