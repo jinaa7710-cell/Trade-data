@@ -1,24 +1,140 @@
 (() => {
   // ==========================================
-  // 1. CONSTANTS & STATE
+  // 1. STATE
   // ==========================================
-  const USERS_KEY = "tradetracker_users";
-  const SESSION_KEY = "tradetracker_session";
-
-  const defaultData = () => ({
-    trades: [],
-    theme: "gold",
-    mode: "dark",
-    dailyTarget: 15,
-    startingBalance: 0,
-    maxDailyLoss: 10
-  });
-
   let data = defaultData();
   let currentUserEmail = null;
 
+  function defaultData() {
+    return {
+      trades: [],
+      theme: "gold",
+      mode: "dark",
+      dailyTarget: 15,
+      startingBalance: 0,
+      maxDailyLoss: 10
+    };
+  }
+
   // ==========================================
-  // 2. DATE & MATH HELPERS
+  // 2. AUTHENTICATION (Ultra Simple)
+  // ==========================================
+  
+  // Get all saved accounts
+  function getUsers() {
+    const saved = localStorage.getItem("tt_users");
+    return saved ? JSON.parse(saved) : {};
+  }
+
+  // Save all accounts
+  function saveUsers(users) {
+    localStorage.setItem("tt_users", JSON.stringify(users));
+  }
+
+  // Switch UI
+  function showAuth() {
+    document.getElementById("authScreen").style.display = "flex";
+    document.getElementById("appScreen").style.display = "none";
+    document.getElementById("loginView").style.display = "block";
+    document.getElementById("signupView").style.display = "none";
+    document.getElementById("authError").textContent = "";
+  }
+
+  function showApp() {
+    document.getElementById("authScreen").style.display = "none";
+    document.getElementById("appScreen").style.display = "block";
+    syncSettings();
+    renderAll();
+  }
+
+  // Toggle Buttons
+  document.getElementById("goToSignup").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("loginView").style.display = "none";
+    document.getElementById("signupView").style.display = "block";
+    document.getElementById("authError").textContent = "";
+  });
+
+  document.getElementById("goToLogin").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("signupView").style.display = "none";
+    document.getElementById("loginView").style.display = "block";
+    document.getElementById("authError").textContent = "";
+  });
+
+  // SIGN UP
+  document.getElementById("signupForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = document.getElementById("signupEmail").value.toLowerCase().trim();
+    const pass = document.getElementById("signupPassword").value;
+    const users = getUsers();
+
+    if (users[email]) {
+      document.getElementById("authError").textContent = "Account already exists. Please Sign In.";
+      return;
+    }
+
+    // Create account
+    users[email] = { password: pass, data: defaultData() };
+    saveUsers(users);
+    
+    // Log them in immediately
+    localStorage.setItem("tt_session", email);
+    currentUserEmail = email;
+    data = users[email].data;
+    
+    showApp();
+    showToast("Account created successfully!");
+  });
+
+  // LOGIN
+  document.getElementById("loginForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const email = document.getElementById("loginEmail").value.toLowerCase().trim();
+    const pass = document.getElementById("loginPassword").value;
+    const users = getUsers();
+
+    document.getElementById("authError").textContent = "";
+
+    if (!users[email]) {
+      document.getElementById("authError").textContent = "No account found. Please click 'Create one'.";
+      return;
+    }
+
+    if (users[email].password !== pass) {
+      document.getElementById("authError").textContent = "Incorrect password. Try again.";
+      return;
+    }
+
+    // Success
+    localStorage.setItem("tt_session", email);
+    currentUserEmail = email;
+    data = users[email].data;
+    
+    showApp();
+    showToast("Logged in successfully.");
+  });
+
+  // LOGOUT
+  document.getElementById("logoutBtn").addEventListener("click", () => {
+    localStorage.removeItem("tt_session");
+    currentUserEmail = null;
+    data = defaultData();
+    showAuth();
+  });
+
+  function saveData() {
+    renderAll();
+    if (!currentUserEmail) return;
+    const users = getUsers();
+    if (users[currentUserEmail]) {
+      users[currentUserEmail].data = data;
+      saveUsers(users);
+    }
+  }
+
+  // ==========================================
+  // 3. APP LOGIC & RENDERING
   // ==========================================
   const todayISO = () => {
     const d = new Date();
@@ -76,117 +192,6 @@
     el.className = value > 0 ? "positive" : value < 0 ? "negative" : "";
   }
 
-  // ==========================================
-  // 3. LOCAL AUTHENTICATION SYSTEM (Fixed)
-  // ==========================================
-  function showAuth() {
-    document.getElementById("authScreen").style.display = "flex";
-    document.getElementById("appScreen").style.display = "none";
-    document.getElementById("loginView").style.display = "block";
-    document.getElementById("signupView").style.display = "none";
-    document.getElementById("authError").textContent = "";
-  }
-
-  function showApp() {
-    document.getElementById("authScreen").style.display = "none";
-    document.getElementById("appScreen").style.display = "block";
-    syncSettings();
-    renderAll();
-  }
-
-  function getUsers() {
-    try { return JSON.parse(localStorage.getItem(USERS_KEY)) || {}; } 
-    catch { return {}; }
-  }
-
-  // Toggle Forms
-  document.getElementById("goToSignup").addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById("loginView").style.display = "none";
-    document.getElementById("signupView").style.display = "block";
-    document.getElementById("authError").textContent = "";
-  });
-
-  document.getElementById("goToLogin").addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById("signupView").style.display = "none";
-    document.getElementById("loginView").style.display = "block";
-    document.getElementById("authError").textContent = "";
-  });
-
-  // SIGN UP
-  document.getElementById("signupForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const email = document.getElementById("signupEmail").value.toLowerCase().trim();
-    const pass = document.getElementById("signupPassword").value;
-    const users = getUsers();
-
-    if (users[email]) {
-      document.getElementById("authError").textContent = "Email already in use. Please log in.";
-      return;
-    }
-
-    // Save user with plain text password (since this is local only)
-    users[email] = { password: pass, data: defaultData() };
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    
-    // Auto-login
-    localStorage.setItem(SESSION_KEY, email);
-    currentUserEmail = email;
-    data = users[email].data;
-    showApp();
-  });
-
-  // LOGIN
-  document.getElementById("loginForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const email = document.getElementById("loginEmail").value.toLowerCase().trim();
-    const pass = document.getElementById("loginPassword").value;
-    const users = getUsers();
-
-    // Clear error
-    document.getElementById("authError").textContent = "";
-
-    // Check if user exists
-    if (!users[email]) {
-      document.getElementById("authError").textContent = "No account found with this email. Please create one.";
-      return;
-    }
-
-    // Check password
-    if (users[email].password !== pass) {
-      document.getElementById("authError").textContent = "Incorrect password. Please try again.";
-      return;
-    }
-
-    // Success
-    localStorage.setItem(SESSION_KEY, email);
-    currentUserEmail = email;
-    data = users[email].data;
-    showApp();
-  });
-
-  // LOGOUT
-  document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem(SESSION_KEY);
-    currentUserEmail = null;
-    data = defaultData();
-    showAuth();
-  });
-
-  function saveData() {
-    renderAll();
-    if (!currentUserEmail) return;
-    const users = getUsers();
-    if (users[currentUserEmail]) {
-      users[currentUserEmail].data = data;
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    }
-  }
-
-  // ==========================================
-  // 4. UI RENDERING & APP LOGIC
-  // ==========================================
   function applyAppearance() {
     document.body.dataset.theme = data.theme;
     document.body.dataset.mode = data.mode;
@@ -240,7 +245,7 @@
 
     const msgEl = document.getElementById("targetMessage");
     if (maxLoss > 0 && t.loss >= maxLoss) {
-      msgEl.textContent = "⚠️ MAX DAILY LOSS REACHED. Stop trading to protect your capital.";
+      msgEl.textContent = "⚠️ MAX DAILY LOSS REACHED. Stop trading.";
       msgEl.style.color = "var(--negative)"; msgEl.style.background = "rgba(240,113,113,.12)";
     } else if (achieved) {
       msgEl.textContent = "Daily target achieved. Protect your progress.";
@@ -348,9 +353,6 @@
     renderHistory();
   }
 
-  // ==========================================
-  // 5. UI INTERACTIONS & INITIALIZATION
-  // ==========================================
   function goTo(page) {
     document.querySelectorAll(".page").forEach(p => p.classList.toggle("active", p.id === "page-" + page));
     document.querySelectorAll(".nav-link").forEach(b => b.classList.toggle("active", b.dataset.page === page));
@@ -365,7 +367,6 @@
   document.querySelectorAll(".nav-link").forEach(b => b.addEventListener("click", () => goTo(b.dataset.page)));
   document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => goTo(b.dataset.goto)));
 
-  // Quick Change Daily Target
   document.getElementById("targetAmount").addEventListener("click", () => {
     const current = data.dailyTarget;
     const newTarget = prompt("Enter your new Daily Target (USD):", current);
@@ -516,10 +517,13 @@
     weekday: "long", month: "long", day: "numeric"
   }).toUpperCase();
 
-  // Check if user is already logged in
-  const savedSession = localStorage.getItem(SESSION_KEY);
+  // ==========================================
+  // 4. INITIALIZATION
+  // ==========================================
+  const savedSession = localStorage.getItem("tt_session");
   if (savedSession) {
     const users = getUsers();
+    // If the session exists but the user was deleted/missing, go to auth
     if (users[savedSession]) {
       currentUserEmail = savedSession;
       data = users[savedSession].data;
