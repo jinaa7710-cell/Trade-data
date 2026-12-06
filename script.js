@@ -3,7 +3,6 @@
   // 1. STATE
   // ==========================================
   let data = defaultData();
-  let currentUserEmail = null;
 
   function defaultData() {
     return {
@@ -17,27 +16,29 @@
   }
 
   // ==========================================
-  // 2. AUTHENTICATION (Ultra Simple)
+  // 2. PASSWORD LOCK & CLOUD SYNC
   // ==========================================
-  
-  // Get all saved accounts
-  function getUsers() {
-    const saved = localStorage.getItem("tt_users");
-    return saved ? JSON.parse(saved) : {};
+  const PASSWORD_KEY = "tt_password";
+  const UNLOCK_KEY = "tt_unlocked";
+  let unsubscribeSnapshot = null;
+
+  function hasPassword() {
+    return !!localStorage.getItem(PASSWORD_KEY);
   }
 
-  // Save all accounts
-  function saveUsers(users) {
-    localStorage.setItem("tt_users", JSON.stringify(users));
-  }
-
-  // Switch UI
   function showAuth() {
     document.getElementById("authScreen").style.display = "flex";
     document.getElementById("appScreen").style.display = "none";
-    document.getElementById("loginView").style.display = "block";
-    document.getElementById("signupView").style.display = "none";
+    document.getElementById("authPassword").value = "";
     document.getElementById("authError").textContent = "";
+
+    const firstRun = !hasPassword();
+    document.getElementById("authTitle").textContent = firstRun ? "Create Password" : "Enter Password";
+    document.getElementById("authHint").textContent = firstRun
+      ? "Set a password to protect your trading journal."
+      : "Enter your password to unlock your journal.";
+    document.getElementById("authSubmitBtn").textContent = firstRun ? "Create & Unlock" : "Unlock";
+    document.getElementById("authPassword").focus();
   }
 
   function showApp() {
@@ -47,90 +48,90 @@
     renderAll();
   }
 
-  // Toggle Buttons
-  document.getElementById("goToSignup").addEventListener("click", (e) => {
+  document.getElementById("authForm").addEventListener("submit", (e) => {
     e.preventDefault();
-    document.getElementById("loginView").style.display = "none";
-    document.getElementById("signupView").style.display = "block";
-    document.getElementById("authError").textContent = "";
-  });
+    const pass = document.getElementById("authPassword").value;
+    const err = document.getElementById("authError");
 
-  document.getElementById("goToLogin").addEventListener("click", (e) => {
-    e.preventDefault();
-    document.getElementById("signupView").style.display = "none";
-    document.getElementById("loginView").style.display = "block";
-    document.getElementById("authError").textContent = "";
-  });
-
-  // SIGN UP
-  document.getElementById("signupForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const email = document.getElementById("signupEmail").value.toLowerCase().trim();
-    const pass = document.getElementById("signupPassword").value;
-    const users = getUsers();
-
-    if (users[email]) {
-      document.getElementById("authError").textContent = "Account already exists. Please Sign In.";
-      return;
+    if (!hasPassword()) {
+      // First run: create password
+      if (pass.length < 4) { err.textContent = "Password must be at least 4 characters."; return; }
+      localStorage.setItem(PASSWORD_KEY, pass);
+    } else {
+      // Unlock: verify
+      if (pass !== localStorage.getItem(PASSWORD_KEY)) {
+        err.textContent = "Incorrect password. Try again.";
+        return;
+      }
     }
 
-    // Create account
-    users[email] = { password: pass, data: defaultData() };
-    saveUsers(users);
-    
-    // Log them in immediately
-    localStorage.setItem("tt_session", email);
-    currentUserEmail = email;
-    data = users[email].data;
-    
+    sessionStorage.setItem(UNLOCK_KEY, "1");
+    listenToData(); // Start cloud listening
     showApp();
-    showToast("Account created successfully!");
+    showToast(hasPassword() ? "Unlocked." : "Password set.");
   });
 
-  // LOGIN
-  document.getElementById("loginForm").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const email = document.getElementById("loginEmail").value.toLowerCase().trim();
-    const pass = document.getElementById("loginPassword").value;
-    const users = getUsers();
-
-    document.getElementById("authError").textContent = "";
-
-    if (!users[email]) {
-      document.getElementById("authError").textContent = "No account found. Please click 'Create one'.";
-      return;
-    }
-
-    if (users[email].password !== pass) {
-      document.getElementById("authError").textContent = "Incorrect password. Try again.";
-      return;
-    }
-
-    // Success
-    localStorage.setItem("tt_session", email);
-    currentUserEmail = email;
-    data = users[email].data;
-    
-    showApp();
-    showToast("Logged in successfully.");
-  });
-
-  // LOGOUT
   document.getElementById("logoutBtn").addEventListener("click", () => {
-    localStorage.removeItem("tt_session");
-    currentUserEmail = null;
+    sessionStorage.removeItem(UNLOCK_KEY);
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
     data = defaultData();
     showAuth();
   });
 
+  function listenToData() {
+    // Use a fixed document path. All devices read and write this one document
+    const docRef = window.fb.doc(window.fb.db, "journals", "myJournal");
+
+    if (unsubscribeSnapshot) unsubscribeSnapshot();
+
+    unsubscribeSnapshot = window.fb.onSnapshot(docRef, (docSnap) => {
+      if (docSnap.exists()) {
+        data = normalizeData(docSnap.data());
+        renderAll();
+      } else {
+        window.fb.setDoc(docRef, defaultData());
+      }
+    }, (error) => {
+      console.error("Listen failed:", error);
+      showToast("Cloud connection failed, please check permissions");
+    });
+  }
+
   function saveData() {
-    renderAll();
-    if (!currentUserEmail) return;
-    const users = getUsers();
-    if (users[currentUserEmail]) {
-      users[currentUserEmail].data = data;
-      saveUsers(users);
+    const docRef = window.fb.doc(window.fb.db, "journals", "myJournal");
+    window.fb.setDoc(docRef, data)
+      .then(() => console.log("Synced to cloud"))
+      .catch((e) => {
+        console.error("Cloud save failed:", e);
+        showToast("Save failed, please check network");
+      });
+  }
+
+  function normalizeData(raw) {
+    const d = defaultData();
+    if (!raw || typeof raw !== "object") return d;
+
+    if (Array.isArray(raw.trades)) {
+      d.trades = raw.trades
+        .filter(t => t && typeof t.date === "string" && typeof t.instrument === "string" &&
+          Number.isFinite(Number(t.amount)) && ["profit", "loss"].includes(t.result))
+        .map(t => ({
+          id: t.id || (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())),
+          date: t.date,
+          instrument: t.instrument,
+          result: t.result,
+          amount: Math.abs(Number(t.amount)),
+          lot: t.lot ?? "",
+          notes: t.notes ?? "",
+          createdAt: t.createdAt || Date.now()
+        }));
     }
+    if (["gold", "blue", "cyber", "emerald"].includes(raw.theme)) d.theme = raw.theme;
+    if (["dark", "light"].includes(raw.mode)) d.mode = raw.mode;
+    if (Number.isFinite(+raw.dailyTarget) && +raw.dailyTarget > 0) d.dailyTarget = +raw.dailyTarget;
+    if (Number.isFinite(+raw.startingBalance) && +raw.startingBalance >= 0) d.startingBalance = +raw.startingBalance;
+    if (Number.isFinite(+raw.maxDailyLoss) && +raw.maxDailyLoss >= 0) d.maxDailyLoss = +raw.maxDailyLoss;
+    return d;
   }
 
   // ==========================================
@@ -311,8 +312,10 @@
     const days = groupByDay(list);
     const entries = Object.entries(days).sort((a, b) => a[0].localeCompare(b[0]));
 
-    setSigned("historyNet", net);
-    document.getElementById("historyNet").className = net >= 0 ? "positive" : "negative";
+    const netEl = document.getElementById("historyNet");
+    netEl.textContent = (net > 0 ? "+" : net < 0 ? "−" : "") + money(Math.abs(net));
+    netEl.className = net > 0 ? "positive" : net < 0 ? "negative" : "";
+    
     document.getElementById("historyProfit").textContent = money(t.profit);
     document.getElementById("historyLoss").textContent = money(t.loss);
     document.getElementById("historyCount").textContent = list.length;
@@ -375,7 +378,6 @@
       if (parsed > 0) {
         data.dailyTarget = parsed;
         saveData();
-        syncSettings();
         showToast("Daily target updated.");
       } else {
         showToast("Please enter a valid number.");
@@ -383,13 +385,12 @@
     }
   });
 
-  document.getElementById("addTradeTop").addEventListener("click", () => {
-    goTo("trades");
+  const openTradeForm = () => {
     document.getElementById("tradeFormPanel").classList.add("open");
     document.getElementById("tradeDate").value = todayISO();
-  });
-  
-  document.getElementById("addTradeBtn").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.add("open"));
+  };
+  document.getElementById("addTradeBtn").addEventListener("click", openTradeForm);
+  document.getElementById("addTradeTop").addEventListener("click", () => { goTo("trades"); openTradeForm(); });
   document.getElementById("closeForm").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.remove("open"));
   document.getElementById("cancelTrade").addEventListener("click", () => document.getElementById("tradeFormPanel").classList.remove("open"));
 
@@ -485,9 +486,8 @@
     try {
       const imported = JSON.parse(await file.text());
       if (!Array.isArray(imported.trades)) throw new Error("Invalid backup");
-      data = { ...defaultData(), ...imported };
+      data = normalizeData(imported);
       saveData();
-      syncSettings();
       showToast("Backup imported.");
     } catch {
       showToast("Could not import backup.");
@@ -496,10 +496,9 @@
   });
 
   document.getElementById("resetBtn").addEventListener("click", () => {
-    if (confirm("This will permanently erase all saved trading data for this account. Continue?")) {
+    if (confirm("This will permanently erase all saved trading data. Continue?")) {
       data = defaultData();
       saveData();
-      syncSettings();
       showToast("App data reset.");
     }
   });
@@ -520,17 +519,9 @@
   // ==========================================
   // 4. INITIALIZATION
   // ==========================================
-  const savedSession = localStorage.getItem("tt_session");
-  if (savedSession) {
-    const users = getUsers();
-    // If the session exists but the user was deleted/missing, go to auth
-    if (users[savedSession]) {
-      currentUserEmail = savedSession;
-      data = users[savedSession].data;
-      showApp();
-    } else {
-      showAuth();
-    }
+  if (sessionStorage.getItem(UNLOCK_KEY) && hasPassword()) {
+    listenToData();
+    showApp();
   } else {
     showAuth();
   }
